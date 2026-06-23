@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Miato-Niale - Gestiune Servicii Peisagistice</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <!-- App Styles -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <!-- Header containing branding and stats -->
+    <header>
+        <div class="brand-section">
+            <div class="brand-icon">M</div>
+            <div>
+                <h1 class="brand-title">Miato-Niale</h1>
+                <div class="brand-subtitle">Sistem Gestiune Peisagistică</div>
+            </div>
+        </div>
+        <div class="stats-bar">
+            <div class="stat-item">
+                <span class="stat-value" id="stats-total-clients">0</span>
+                <span class="stat-label">Clienți Totali</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="stats-scheduled-visits">0</span>
+                <span class="stat-label">Vizite Programate</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="stats-catalog-services">0</span>
+                <span class="stat-label">Servicii Catalog</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container -->
+    <div class="dashboard-container mobile-view-clients">
+        
+        <!-- Left Sidebar: Client Directory -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-title-row">
+                    <h2 class="sidebar-title">Director Clienți</h2>
+                    <button class="btn btn-primary btn-sm" id="btn-open-add-client-modal">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin-right:2px"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        Client Nou
+                    </button>
+                </div>
+                <div class="search-input-wrapper">
+                    <input type="text" class="search-input" id="client-search" placeholder="Caută client sau adresă...">
+                    <svg class="search-icon-svg" viewBox="0 0 24 24">
+                        <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="client-list" id="client-list-container">
+                <!-- Injected via JavaScript -->
+                <div class="empty-state">Se încarcă lista de clienți...</div>
+            </div>
+        </aside>
+
+        <!-- Right Pane: Map (Top) and Selected Client Dashboard (Bottom) -->
+        <main class="workspace">
+            
+            <!-- Map Container -->
+            <div id="map"></div>
+
+            <!-- Client detail workspaces and service controls -->
+            <section class="details-panel" id="client-details-panel">
+                
+                <!-- Tab Headers -->
+                <div class="details-header-tab">
+                    <nav class="tab-nav">
+                        <button class="tab-btn active" data-tab="tab-history" id="tab-btn-history">Fișă Client & Istoric</button>
+                        <button class="tab-btn" data-tab="tab-schedule" id="tab-btn-schedule">Programator Vizite</button>
+                        <button class="tab-btn" data-tab="tab-catalog" id="tab-btn-catalog">Catalog Servicii</button>
+                    </nav>
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <button class="btn btn-secondary btn-sm" id="btn-toggle-map" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; border-color: var(--color-gold); color: var(--color-moss-dark);">
+                            <span id="toggle-map-icon">🗺️</span> <span id="toggle-map-text">Ascunde Hartă</span>
+                        </button>
+                        <div id="quick-action-indicator" class="text-muted" style="font-size: 0.8rem;">
+                            Niciun client selectat
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab Bodies -->
+                <div class="details-body">
+                    
+                    <!-- Selected Client General Metadata Bar (always visible inside active client tabs, hidden on Catalog tab) -->
+                    <div class="selected-client-info" id="selected-client-banner" style="display: none;">
+                        <div style="flex: 1;">
+                            <h3 class="client-meta-title" id="banner-client-name">Nume Client</h3>
+                            <p class="client-meta-address">
+                                <span id="banner-client-address">Adresă</span>, <span id="banner-client-locality" style="font-weight: 600;">Localitate</span>
+                            </p>
+                            <div class="client-meta-numbers" style="margin-bottom: 0.5rem;">
+                                <span>Telefon: <a href="" class="meta-phone-link" id="banner-client-phone">0700 000 000</a></span>
+                                <button class="btn btn-secondary btn-sm" id="btn-edit-client" style="padding: 0.2rem 0.5rem; font-size: 0.75rem; display: inline-flex; align-items: center; gap: 4px; margin-left: 1rem;">
+                                    ✏️ Editează Client
+                                </button>
+                                <button class="btn btn-secondary btn-sm" id="btn-delete-client" style="padding: 0.2rem 0.5rem; font-size: 0.75rem; display: inline-flex; align-items: center; gap: 4px; margin-left: 0.5rem; color: var(--color-terracotta); border-color: var(--color-terracotta);">
+                                    🗑️ Șterge Client
+                                </button>
+                            </div>
+                            <div style="font-size: 0.85rem; border-top: 1px dashed var(--color-sand-border); padding-top: 0.5rem; margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.25rem;">
+                                <span>📐 Dimensiune grădină: <strong id="banner-client-size">-</strong> mp</span>
+                                <span>📋 Observații: <span id="banner-client-notes" style="font-style: italic;">-</span></span>
+                            </div>
+                        </div>
+                        <div class="client-badge-row" id="banner-client-badges" style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem;">
+                            <!-- Injected programmatically (e.g. Next service badge) -->
+                        </div>
+                    </div>
+
+                    <!-- TAB 1: SERVICE HISTORY LOGS -->
+                    <div class="tab-content active" id="tab-history">
+                        <div id="history-no-client" class="empty-state">
+                            Selectați un client din listă sau de pe hartă pentru a vedea istoricul serviciilor.
+                        </div>
+                        <div id="history-client-selected" class="grid-two-col" style="display: none;">
+                            
+                            <!-- Left: List of historical logs -->
+                            <div>
+                                <h3 class="panel-section-title">Istoric Execuții Servicii</h3>
+                                <div class="data-table-container">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Dată Execuție</th>
+                                                <th>Serviciu Realizat</th>
+                                                <th>Preț Achitat</th>
+                                                <th>Observații / Detalii</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="history-table-body">
+                                            <!-- Injected via JavaScript -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Right: Log execution form -->
+                            <div>
+                                <h3 class="panel-section-title">Înregistrează Serviciu Finalizat</h3>
+                                <div class="card-form-wrapper">
+                                    <form id="form-log-service">
+                                        <div class="form-group">
+                                            <label for="log-service-select">Serviciu din Catalog</label>
+                                            <select class="form-control" id="log-service-select" required>
+                                                <!-- Options injected via JavaScript -->
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="log-service-date">Data Execuției</label>
+                                            <input type="date" class="form-control" id="log-service-date" required>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="log-service-price">Preț Final Achitat (RON)</label>
+                                            <input type="number" class="form-control" id="log-service-price" min="0" step="1" required>
+                                            <small class="text-muted">Se completează automat cu prețul standard din catalog, dar poate fi modificat.</small>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="log-service-notes">Observații din teren</label>
+                                            <textarea class="form-control" id="log-service-notes" placeholder="Detalii despre sol, buruieni, material utilizat..."></textarea>
+                                        </div>
+                                        <button type="submit" class="btn btn-success" style="width: 100%">
+                                            Salvează în Istoric
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: SCHEDULER -->
+                    <div class="tab-content" id="tab-schedule">
+                        <div id="schedule-no-client" class="empty-state">
+                            Selectați un client din listă sau de pe hartă pentru a vizualiza programările.
+                        </div>
+                        <div id="schedule-client-selected" class="grid-two-col" style="display: none;">
+                            
+                            <!-- Left: List of scheduled visits -->
+                            <div>
+                                <h3 class="panel-section-title">Programări Viitoare</h3>
+                                <div class="data-table-container">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Dată Programată</th>
+                                                <th>Detalii Vizită / Servicii planificate</th>
+                                                <th>Status</th>
+                                                <th>Acțiuni</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="schedule-table-body">
+                                            <!-- Injected via JavaScript -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Right: Schedule visit form -->
+                            <div>
+                                <h3 class="panel-section-title">Programează Vizită Nouă</h3>
+                                <div class="card-form-wrapper">
+                                    <form id="form-schedule-visit">
+                                        <div class="form-group">
+                                            <label for="schedule-service-select">Serviciu Vizat</label>
+                                            <select class="form-control" id="schedule-service-select" required>
+                                                <!-- Options injected via JavaScript -->
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="schedule-date">Data Programată</label>
+                                            <input type="date" class="form-control" id="schedule-date" required>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="schedule-notes">Observații / Detalii Vizită</label>
+                                            <textarea class="form-control" id="schedule-notes" placeholder="Detalii specifice, unelte necesare... (Opțional)"></textarea>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary" style="width: 100%">
+                                            Planifică Vizită
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 3: GLOBAL SERVICE CATALOG -->
+                    <div class="tab-content" id="tab-catalog">
+                        <div class="grid-two-col">
+                            <!-- Left: Catalog table -->
+                            <div>
+                                <h3 class="panel-section-title">Catalog Servicii de Bază</h3>
+                                <div class="data-table-container">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Denumire Serviciu</th>
+                                                <th>Preț Standard (RON)</th>
+                                                <th>Descriere Detaliată</th>
+                                                <th>Acțiuni</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="catalog-table-body">
+                                            <!-- Injected via JavaScript -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Right: Add/Edit catalog item form -->
+                            <div>
+                                <h3 class="panel-section-title" id="catalog-form-title">Adaugă Serviciu în Catalog</h3>
+                                <div class="card-form-wrapper">
+                                    <form id="form-catalog-item">
+                                        <input type="hidden" id="catalog-item-id">
+                                        <div class="form-group">
+                                            <label for="catalog-service-name">Nume Serviciu</label>
+                                            <input type="text" class="form-control" id="catalog-service-name" placeholder="Ex: Însămânțare Gazon" required>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="catalog-service-price">Preț Standard (RON)</label>
+                                            <input type="number" class="form-control" id="catalog-service-price" min="0" step="1" required>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="catalog-service-desc">Descriere</label>
+                                            <textarea class="form-control" id="catalog-service-desc" placeholder="Descrie operațiunile incluse în acest preț..."></textarea>
+                                        </div>
+                                        <div style="display: flex; gap: 0.5rem;">
+                                            <button type="button" class="btn btn-secondary" id="btn-cancel-catalog-edit" style="display: none; flex: 1;">
+                                                Anulează
+                                            </button>
+                                            <button type="submit" class="btn btn-success" style="flex: 2;" id="btn-submit-catalog">
+                                                Adaugă Serviciu
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Bottom Navigation Bar for Mobile Phones -->
+    <nav class="mobile-nav">
+        <button class="mobile-nav-btn active" data-view="clients">
+            <span class="mobile-nav-icon">👥</span>
+            <span class="mobile-nav-label">Clienți</span>
+        </button>
+        <button class="mobile-nav-btn" data-view="details" id="mobile-nav-details-btn">
+            <span class="mobile-nav-icon">📍</span>
+            <span class="mobile-nav-label">Hartă & Fișă</span>
+        </button>
+        <button class="mobile-nav-btn" data-view="catalog">
+            <span class="mobile-nav-icon">📋</span>
+            <span class="mobile-nav-label">Catalog</span>
+        </button>
+    </nav>
+
+    <!-- MODAL: ADAUGĂ / EDITEAZĂ CLIENT -->
+    <div class="modal-overlay" id="add-client-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="client-modal-title">Înregistrare Client Nou</h3>
+                <button class="modal-close" id="btn-close-client-modal">&times;</button>
+            </div>
+            <form id="form-client">
+                <input type="hidden" id="client-id">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="client-name">Nume Complet Client</label>
+                        <input type="text" class="form-control" id="client-name" placeholder="Ex: Andrei Ionescu" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="client-phone">Număr de Telefon</label>
+                        <input type="tel" class="form-control" id="client-phone" placeholder="Ex: 0722 123 456" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="client-locality">Localitate</label>
+                        <input type="text" class="form-control" id="client-locality" placeholder="Ex: București" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="client-address">Adresă completă</label>
+                        <input type="text" class="form-control" id="client-address" placeholder="Ex: Str. Paris 34" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="client-garden-size">Dimensiune Grădină (mp)</label>
+                        <input type="number" class="form-control" id="client-garden-size" placeholder="Ex: 250" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="client-notes">Observații Client (detalii specifice teren, câini, acces)</label>
+                        <textarea class="form-control" id="client-notes" placeholder="Ex: Câine în curte, furtunul este localizat în partea din spate..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancel-client-form">Anulează</button>
+                    <button type="submit" class="btn btn-success" id="btn-submit-client">Salvează Client</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast container for operational notifications -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <!-- Core logic script -->
+    <script src="app.js"></script>
+</body>
+</html>
